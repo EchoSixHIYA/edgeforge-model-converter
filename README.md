@@ -21,8 +21,6 @@ EdgeForge 是一个自托管的模型转换工作台。你在电脑上选择芯�
 
 以 **YOLOv8 目标检测** 为例：上传 `best.pt`，工作台调用该架构的导出器，生成适合目标编译器的 ONNX，再为 RK3588 编译出 `.rknn`，或为 BM1684 / BM1684X 编译出 `.bmodel`。两种产物都可以通过 `YoloV8("model").predict(...)` 调用。
 
-![在 EdgeForge 里为 RK3588 转换 YOLOv8，输入尺寸为 1920 × 1088](./docs/assets/workbench-rknn.png)
-
 <a id="quick-start"></a>
 
 ## 跑通第一次转换
