@@ -1,13 +1,13 @@
-# dev 分支本机测试
+# EdgeForge 本机开发与测试
 
-`dev` 基于 PR #1 的 `1982b89` 提交建立，用于本机测试与修改 Cosmos Reason2 / Qwen3-VL 转换流程。`main` 保留原版本。切换分支前请先保存工作区改动；本地 `dev` 不跟踪 PR 源分支，避免修改时误推送到该分支。
+工作台、常规模型转换和 Cosmos 本机目录导入均在 `main` 分支。首次安装请先阅读 [快速开始](../README.md#quick-start)。本文说明如何复用已有环境、配置任务目录并运行回归测试。
 
 ## 启动
 
-在 Windows PowerShell 中执行：
+在 Windows PowerShell 中进入仓库根目录，执行：
 
 ```powershell
-wsl -d Ubuntu-22.04 -- bash -lc "cd '/mnt/e/边缘部署/模型转换服务器' && bash scripts/start_dev_wsl.sh"
+wsl.exe -d Ubuntu-22.04 --exec bash scripts/start_dev_wsl.sh
 ```
 
 宿主机打开 `http://localhost:5000`。进程前台运行，按 Ctrl+C 停止；本项目没有新增开机自启设置。
@@ -23,13 +23,13 @@ Cosmos 编译请使用 Ubuntu-22.04（glibc >= 2.35）。Ubuntu-20.04 可以运�
 只有管理员明确授权的模型根目录才可导入。配置示例：
 
 ```bash
-cd /mnt/e/边缘部署/模型转换服务器
+# 在仓库根目录执行
 export EDGEFORGE_MODEL_ROOTS=/mnt/d/models
 export EDGEFORGE_LLM_PYTHON=/path/to/cosmos-compiler-venv/bin/python
 bash scripts/start_dev_wsl.sh
 ```
 
-将示例路径替换为实际模型根目录和独立编译环境。模型目录应包含完整原始 safetensors 权重与 tokenizer/processor。浏览器输入该根目录下服务可见的模型绝对路径，点击预检。
+将示例路径替换为实际模型根目录和独立编译环境。模型目录应包含完整原始 safetensors 权重与 tokenizer/processor。打开 **模型转换 → Sophon → BM1684X → Cosmos Reason 2 2B**，输入服务可见的模型目录绝对路径，点击 **检查目录与编译环境**。
 
 本机长期使用的环境变量可保存为项目内 `data/dev.env`，每行使用 `export 变量名=值` 的 Bash 语法。开发启动脚本会读取该文件；`data/` 已被 Git 忽略，因此本机路径不会进入提交。也可通过 `EDGEFORGE_DEV_CONFIG` 指定其他可信的本地配置文件。
 
@@ -40,22 +40,25 @@ bash scripts/start_dev_wsl.sh
 WSL 中运行：
 
 ```bash
-cd /mnt/e/边缘部署/模型转换服务器
-/home/root/.edgeforge-model-converter-venv-py310/bin/python -m pytest -q -ra
+# 在仓库根目录执行，VENV_DIR 可以指向其他已安装测试依赖的环境
+VENV_DIR="${VENV_DIR:-/home/$(id -un)/.edgeforge-model-converter-venv-py310}"
+"$VENV_DIR/bin/python" -m pytest -q -ra
 ```
 
-上面是当前本机已有的虚拟环境路径。其他电脑应先按 [测试指南](testing.md) 建立独立环境。测试命令会报告实际 skipped 原因。
+没有现成环境时，按 [测试指南](testing.md) 建立独立测试环境。测试命令会报告实际 skipped 原因。
 
 Windows 项目根目录中可单独运行 JavaScript 和浏览器回归：
 
 ```powershell
 npm ci --prefix tests/ui
+node tests/ui/cv_precision_unit.cjs
 node tests/ui/vlm_dom_unit.cjs
 node tests/ui/node_modules/playwright/cli.js install chromium
 $env:EDGEFORGE_UI_URL = 'http://localhost:5000'
 node tests/ui/vlm_workflow.cjs
+node tests/ui/workbench_layout.cjs
 ```
 
-浏览器回归会模拟任务接口，不会执行模型编译。截图和 trace 默认输出到系统临时目录的 `edgeforge-vlm-ui` 下；可用 `EDGEFORGE_UI_OUTPUT` 指定输出目录。真实转换、SDK 原生模块构建与板端推理仍需分别测试。
+运行浏览器脚本前先启动工作台。`vlm_workflow.cjs` 模拟任务接口，结果写入系统临时目录的 `edgeforge-vlm-ui`。`workbench_layout.cjs` 在五种视口下访问实际工作台，截图写入 `edgeforge-layout`，可能包含已有任务文件名。两者都不会触发编译，可用 `EDGEFORGE_UI_OUTPUT` 指定输出目录。真实转换、SDK 原生模块构建与板端推理仍需分别测试。
 
-GitHub CI 已包含 `dev` 的 push 触发；本地提交后推送 `dev` 才会触发远程检查。
+推送至 `main` 或 `dev` 都会触发 [轻量 CI](../.github/workflows/lightweight-ci.yml)。检查范围见 [测试说明](testing.md)。

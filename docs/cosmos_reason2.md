@@ -85,7 +85,7 @@ export EDGEFORGE_DATA_DIR=/tmp/edgeforge-tasks
 .venv/bin/gunicorn --workers 1 --threads 8 --bind 127.0.0.1:5000 app:app
 ```
 
-打开 `http://localhost:5000`，选择 HF 视觉语言模型，填写**服务所在机器**的绝对模型目录，预检通过后开始转换。填写 WSL / Docker 内部可见的路径。
+打开 `http://localhost:5000`，在 **模型转换** 选择 **Sophon → BM1684X → Cosmos Reason 2 2B**。填写**服务所在机器**可见的 Hugging Face 模型目录绝对路径（WSL / Docker 内部路径）。点击 **检查目录与编译环境**，预检通过后开始转换。
 
 - 未设置 `EDGEFORGE_MODEL_ROOTS` 时导入禁用；不要设为 `/`。
 - 新 VLM API 只接受 loopback 客户端、localhost/127.0.0.1 Host、同源 Origin；POST 必须带 `X-EdgeForge-Local-Import: 1`。不信任伪造 `X-Forwarded-For`。

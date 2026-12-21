@@ -36,11 +36,16 @@ skipped=0，并非声称全量跨平台测试无 skip。本地/非 Linux 的合�
 python3 -m venv .venv-test
 .venv-test/bin/python -m pip install -r requirements-test.txt
 .venv-test/bin/python -m pytest -q -ra --junitxml=/tmp/edgeforge-pytest.xml
+node tests/ui/cv_precision_unit.cjs
 node tests/ui/vlm_dom_unit.cjs
 node --check static/app.js
 # 只解析脚本；绝不执行这些安装器或板端探测脚本。
 while IFS= read -r -d '' script; do bash -n "$script"; done < <(git ls-files -z '*.sh')
 ```
+
+工作台交互与布局可按 [浏览器测试说明](../tests/ui/README.md) 分别运行。
+`vlm_workflow.cjs` 模拟转换接口，检查目录预检、文件上传、任务筛选、分页和下载入口；
+`workbench_layout.cjs` 只读访问正在运行的页面，检查不同屏幕宽度下的导航、表单和页面切换。
 
 pytest 不是硬件验收；即使全部通过也只表示这些测试通过。`-ra` 包含 skip 原因；
 只想查看 skip 可用 `python -m pytest -q -rs`。报告应同时记录 commit、操作系统、
