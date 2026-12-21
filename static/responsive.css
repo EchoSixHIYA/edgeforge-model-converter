@@ -1,44 +1,126 @@
-html, body { overflow-x: hidden; }
-
-.converter-grid > *,
-.left-column,
-.panel,
-.field-grid,
-.field-grid label,
-.config-panel label {
-  min-width: 0;
+@media (max-width: 1240px) {
+  :root { --pad: 20px; --gap: 18px; }
+  main { padding-inline: 24px; }
+  .delivery-note { background-size: auto 90%, auto; }
+  .sidebar { padding-inline: 13px; }
+  .converter-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .table-head, .job { column-gap: 10px; }
+  .job-model { gap: 8px; }
+  .job-model small { font-size: 11px; }
 }
-
-select,
-input {
-  max-width: 100%;
-}
-
-@media (max-width: 580px) {
-  .page-intro,
-  .converter-grid,
-  .left-column,
-  .config-panel,
-  .jobs,
-  .sdk-banner {
-    width: 100%;
-    min-width: 0;
+@media (max-width: 1000px) {
+  body { padding: 0; }
+  .sidebar {
+    position: sticky; top: 0; width: auto; height: 64px; padding: 0 22px; flex-direction: row;
+    align-items: center; gap: 24px; overflow: visible; border: none; border-bottom: 1px solid var(--line);
   }
-
-  select {
-    text-overflow: ellipsis;
+  .brand { font-size: 21px; padding: 0; gap: 7px; }
+  .brand svg { width: 30px; height: 30px; }
+  nav { display: flex; padding: 0; gap: 3px; }
+  nav a { padding: 0 10px; min-height: 38px; gap: 7px; font-size: 14px; }
+  nav .icon { width: 17px; height: 17px; }
+  .environment { margin: 0 0 0 auto; padding: 0; border: 0; }
+  .environment-body {
+    padding: 0 18px 15px; background: white; border: 1px solid var(--line); border-radius: 12px;
+    position: absolute; right: 18px; top: 55px; width: 240px; box-shadow: 0 12px 40px #2436691a;
   }
+  .page-title { padding: 22px 0 18px; }
+  main { padding-inline: 18px; }
+  #jobs, #catalog, #delivery, #converter, input, select, button { scroll-margin-top: 78px; }
 }
-
-@media (max-width: 580px) {
-  .workflow-switch { flex-direction: column; gap: 10px; }
-  .workflow-tab { width: 100%; padding: 13px 16px; }
-  .workflow-tab b { font-size: 13px; }
+@media (min-width: 1001px) and (max-width: 1110px), (max-width: 860px) {
+  .delivery-note { background-size: auto 70px, auto; background-position: right -12px center, center; }
+  .table-head:not(.catalog-row), .job { grid-template-columns: minmax(0,1.3fr) minmax(85px,.78fr) minmax(88px,.94fr) 101px 145px; }
+  .job-time time { display: block; max-width: 88px; }
+  .job-time small { display: none; }
+  .file-icon { display: none; }
+  .downloads a { padding-inline: 8px; }
+  .shape-line { font-size: 11px; }
+}
+@media (max-width: 880px) {
+  .sidebar { gap: 15px; padding-inline: 16px; }
+  nav a { padding-inline: 8px; }
+  nav .icon { display: none; }
+  :root { --pad: 17px; --gap: 15px; }
+  .settings, #cvOptions, #vlmForm, #directorySource, #fileSource { gap: 15px; }
+  .field-grid { gap: 15px 10px; }
+  .preflight-actions { flex-wrap: wrap; }
+  .preflight-actions button { flex: 1 1 128px; }
   .vlm-budget-grid { grid-template-columns: 1fr; }
-  .resource-summary { grid-template-columns: 1fr; }
-  .preflight-actions .secondary { width: 100%; height: auto; min-height: 38px; padding: 8px; }
-  .task-details { grid-column: 1/-1; }
-  .downloads { flex-wrap: wrap; }
-  .job-model small { overflow-wrap: anywhere; }
-  .experimental-label { margin-left: 2px; }
+  .delivery-note { padding-left: 12px; }
+  .delivery-note small { font-size: 11px; }
+}
+@media (max-width: 740px) {
+  .sidebar { height: auto; display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 11px 15px 8px; }
+  .brand { font-size: 20px; }
+  .brand svg { width: 27px; height: 27px; }
+  nav { grid-column: 1/-1; grid-row: 2; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+  nav a { min-height: 35px; justify-content: center; padding: 0; font-size: 13px; gap: 3px; white-space: nowrap; }
+  #runningCount { margin-left: 0; font-size: 10px; padding: 0 4px; }
+  #health { font-size: 12px; gap: 7px; }
+  .environment-body { right: 12px; top: 42px; }
+  #jobs, #catalog, #delivery, #converter, input, select, button { scroll-margin-top: 106px; }
+  .flow { display: none; }
+  main { padding: 0 14px 28px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 16px; gap: 7px; }
+  h2 .icon { width: 19px; height: 19px; }
+  .page-title { padding: 18px 2px 14px; }
+  .converter-grid { grid-template-columns: minmax(0,1fr); }
+  .panel { border-radius: 12px; }
+  .settings, #cvOptions, #vlmForm, #directorySource, #fileSource { gap: 14px; }
+  .field-grid { row-gap: 14px; }
+  .vlm-budget-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .vlm-budget-grid label { justify-content: space-between; }
+  label { gap: 6px; }
+  .dropzone { min-height: 112px; padding: 10px 16px; }
+  #inputSizeFields.hidden + .shape-line { margin-top: 0; }
+  .upload-symbol { width: 37px; height: 37px; border-radius: 11px; margin-bottom: 2px; }
+  .upload-symbol .icon { height: 23px; width: 23px; }
+  .delivery-note { min-height: 72px; }
+  .jobs-head { padding-block: 16px; gap: 6px; flex-wrap: wrap; }
+  .toolbar { gap: 10px; }
+  .toolbar .inline-link { padding-left: 10px; }
+  .table-head { display: none; }
+  .job { grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding-block: 17px; }
+  .job-model { grid-row: 1; grid-column: 1; }
+  .job-model small { font-size: 12px; }
+  .job-platform { grid-row: 1; grid-column: 2; text-align: right; }
+  .job-state { grid-column: 1/-1; display: flex; flex-direction: column; align-items: stretch; }
+  .job[data-status="completed"] .job-state, .job[data-status="failed"] .job-state, .job[data-status="canceled"] .job-state { grid-column: 1; grid-row: 2; }
+  .job-time { grid-column: 1/-1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+  .job-time time { max-width: none; }
+  .job-time small { display: block; margin: 0; }
+  .downloads { grid-row: 2; grid-column: 2; }
+  .job:has(.cancel-task) .job-state { grid-column: 1; grid-row: 2; }
+  .downloads a { min-height: 36px; }
+  .task-details.failure:not([open]) { grid-column: 2; grid-row: 2; }
+  .task-details.failure[open] summary { margin-left: 0; }
+  .filters { flex-wrap: wrap; gap: 10px; }
+  .filters .search { flex-basis: 100%; }
+  .filters select { flex: 1; min-width: 0; padding-left: 9px; font-size: 13px; }
+  .catalog-row { grid-template-columns: minmax(0,1fr) auto; }
+  .catalog-row .secondary { grid-row: 1; grid-column: 2; font-size: 12px; padding-inline: 10px; }
+  .target-groups, .catalog-source { grid-column: 1/-1; }
+  .target-pair { grid-template-columns: 1fr; gap: 1px; }
+  .target-pair span:last-child, .catalog-source { color: var(--muted); }
+  .catalog-source::before { content: "输入来源："; }
+  .target-pair span:last-child::before { content: "精度："; }
+  #pagination { justify-content: center; }
+}
+@media (max-width: 380px) {
+  :root { --pad: 13px; }
+  main { padding-inline: 10px; }
+  .sidebar { padding-inline: 9px; }
+  nav a { font-size: 12px; }
+  .field-grid { column-gap: 8px; }
+  select, input { font-size: 13px; padding-left: 9px; }
+  #vendor, #catalogVendor { font-size: 12px; padding-inline: 8px 22px; background-position: right 5px center; }
+  .delivery-note { background-size: auto 55px, auto; }
+  .vlm-budget-grid { grid-template-columns: 1fr; }
+  .shape-line { font-size: 11px; }
+  .job { column-gap: 6px; }
+  .downloads a { padding-inline: 7px; }
+  .job-model small { font-size: 11px; }
+  .file-icon { display: none; }
 }

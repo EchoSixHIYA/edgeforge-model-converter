@@ -33,12 +33,19 @@ def rendered(tmp_path):
     return body, elements
 
 
-def test_vlm_ui_is_separate_local_directory_workflow(rendered):
+def test_architecture_selects_local_directory_within_one_conversion_form(rendered):
     body, elements = rendered
     assert len(elements.all_ids) == len(set(elements.all_ids))
     assert elements.ids["convertForm"][1]["enctype"] == "multipart/form-data"
     assert elements.ids["modelFile"][1]["type"] == "file"
-    assert "hidden" in elements.ids["vlmForm"][1]["class"]
+    assert body.count("<form ") == 1
+    assert not {"cvTab", "vlmTab", "vlmArchitecture"}.intersection(elements.ids)
+    assert 'value="cosmos_reason2_2b"' in body and 'data-kind="hf_directory"' in body
+    for name in ("directorySource", "vlmForm"):
+        tag, attrs = elements.ids[name]
+        assert tag == "fieldset" and "hidden" in attrs["class"] and "disabled" in attrs
+    for name in ("converter", "jobs", "catalog", "delivery"):
+        assert name in elements.ids and f'href="#{name}"' in body
     assert elements.ids["vlmModelDir"][1]["name"] == "model_dir"
     assert "type" not in elements.ids["vlmModelDir"][1]  # Plain path, not a directory upload.
     assert "EDGEFORGE_MODEL_ROOTS" in body

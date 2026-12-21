@@ -16,7 +16,8 @@ function classList(initial = []) {
   return {contains: name => values.has(name), add: name => values.add(name), remove: name => values.delete(name)};
 }
 const nodes = {
-  '#vlmArchitecture': {value: 'cosmos_reason2_2b'}, '#vlmModelDir': {value: ' /models/Cosmos '},
+  '#architecture': {value: 'cosmos_reason2_2b'}, '#platform': {value: 'bm1684x'},
+  '#vlmModelDir': {value: ' /models/Cosmos '},
   '#vlmPrecision': {value: 'w4bf16'}, '#vlmSeqLength': {value: '2048'},
   '#vlmMaxPixels': {value: '147456'}, '#vlmJobs': {value: '1'}, '#vlmVisualTokens': {value: ''},
   '#vlmLowMemoryPreset': {disabled: false}, '#vlmPresetHint': {textContent: ''},
@@ -39,11 +40,12 @@ const context = vm.createContext({document, AbortController, Math, Number, Strin
   statusLabels: {queued: '排队中', running: '转换中', canceling: '正在停止', canceled: '已取消', completed: '已完成', failed: '失败'},
 });
 for (const [start, end] of [
-  ['function vlmParameters()', "vlmForm.querySelectorAll("],
+  ['function vlmParameters()', "document.querySelectorAll('#vlmForm input"],
   ['function escapeHtml(', 'async function requestVlm('],
   ['async function requestVlm(', "vlmCheck.addEventListener("],
   ['async function readResponse(', "form.addEventListener("],
-  ['function formatTime(', 'function watch('],
+  ['function formatTime(', 'const jobList ='],
+  ['function prettyPrecision(', 'function watch('],
 ]) vm.runInContext(section(start, end), context);
 
 const malicious = 'x" onmouseover="alert(1)\' <img src=x onerror=alert(2)>';

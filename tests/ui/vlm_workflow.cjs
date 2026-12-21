@@ -71,7 +71,11 @@ fs.mkdirSync(output, {recursive: true});
     await page.goto(baseURL, {waitUntil: 'networkidle'});
     assert.equal(await page.locator('#convertForm').isVisible(), true);
     assert.equal(await page.locator('#vlmForm').isVisible(), false);
-    await page.locator('#vlmTab').click();
+    await page.locator('#vendor').selectOption('sophon');
+    await page.locator('#architecture').selectOption('cosmos_reason2_2b');
+    assert.equal(await page.locator('#platform').inputValue(), 'bm1684x');
+    assert.equal(await page.locator('#modelFile').isDisabled(), true);
+    assert.equal(await page.locator('#precision').isDisabled(), true);
     assert.equal(await page.locator('#vlmForm').isVisible(), true);
     assert.equal(await page.locator('#modelFile').isVisible(), false);
     assert.equal(await page.locator('#vlmForm input[type=file]').count(), 0);
@@ -126,7 +130,7 @@ fs.mkdirSync(output, {recursive: true});
     await page.locator('#vlmPreflight').click();
     await page.waitForFunction(() => !document.querySelector('#vlmSubmit').disabled);
     await page.evaluate(() => {
-      const form = document.querySelector('#vlmForm');
+      const form = document.querySelector('#convertForm');
       form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
       form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
     });
@@ -156,9 +160,10 @@ fs.mkdirSync(output, {recursive: true});
     assert.equal(await page.locator('[data-job="cancel001"] a[href$="/download/package"]').count(), 0);
 
     // Switching back retains the original upload protocol and acceptance hint.
-    await page.locator('#cvTab').click();
     await page.locator('#vendor').selectOption('rockchip');
     await page.locator('#architecture').selectOption('mobilenet');
+    await page.locator('#platform').selectOption('rk3588');
+    assert.equal(await page.locator('#vlmModelDir').isDisabled(), true);
     await page.locator('#precision').selectOption('fp');
     await page.locator('#modelFile').setInputFiles({name: 'sample.pth', mimeType: 'application/octet-stream', buffer: Buffer.from('UI fixture, not real weights')});
     await page.locator('#submitButton').click();
@@ -167,14 +172,92 @@ fs.mkdirSync(output, {recursive: true});
     assert.match(cvRequests[0], /name="model"; filename="sample.pth"/);
     assert.match(cvRequests[0], /name="vendor"\r\n\r\nrockchip/);
     assert.equal(await page.locator('#vlmForm').isVisible(), false);
-    await page.locator('#vlmTab').focus();
-    await page.keyboard.press('Home');
-    assert.equal(await page.locator('#cvTab').getAttribute('aria-selected'), 'true');
-    await page.keyboard.press('End');
-    assert.equal(await page.locator('#vlmTab').getAttribute('aria-selected'), 'true');
+    assert.doesNotMatch(cvRequests[0], /name="(model_dir|seq_length|max_pixels|jobs)"/);
+    assert.equal(await page.locator('#platform').inputValue(), 'rk3588');
+    assert.equal(await page.locator('#modelFile').inputValue(), '');
+
+    await page.locator('nav a[href="#catalog"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#catalog:visible');
+    await page.locator('#catalogVendor').selectOption('sophon');
+    await page.locator('#catalogChip').selectOption('bm1684');
+    assert.equal(await page.locator('[data-model="cosmos_reason2_2b"]').count(), 0);
+    assert.doesNotMatch(await page.locator('#catalogList').innerText(), /FP16/);
+    await page.locator('#catalogChip').selectOption('bm1684x');
+    await page.locator('#catalogSearch').fill('cosmos');
+    await page.locator('button[data-model="cosmos_reason2_2b"]').click();
+    await page.waitForSelector('#converter:visible');
+    assert.equal(await page.locator('#vendor').inputValue(), 'sophon');
+    assert.equal(await page.locator('#platform').inputValue(), 'bm1684x');
+    assert.equal(await page.locator('#vlmSubmit').isDisabled(), true);
+    await page.locator('#vlmPreflight').click();
+    await page.waitForFunction(() => !document.querySelector('#vlmSubmit').disabled);
+    await page.locator('#architecture').selectOption('yolov8');
+    await page.locator('#architecture').selectOption('cosmos_reason2_2b');
+    assert.equal(await page.locator('#vlmSubmit').isDisabled(), true);
+    assert.equal(await page.locator('#vlmPreflightResult').isVisible(), false);
     await page.setViewportSize({width: 390, height: 844});
     await page.screenshot({path: path.join(output, 'vlm-mobile.png'), fullPage: true});
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+
+    // The same form must only send the active model's fields, even with a directory still filled.
+    await page.selectOption('#architecture', 'yolov8');
+    await page.selectOption('#platform', 'bm1684');
+    assert.equal(await page.inputValue('#precision'), 'f32');
+    await page.selectOption('#precision', 'i8');
+    await page.fill('#inputWidth', '1920');
+    await page.fill('#inputHeight', '1080');
+    const sample = {name: 'sample.pth', mimeType: 'application/octet-stream', buffer: Buffer.from('fixture')};
+    await page.setInputFiles('#modelFile', sample);
+    assert.ok(await page.locator('#modelFile').evaluate(input => !input.checkValidity()));
+    await page.locator('#clearFile').click();
+    await page.setInputFiles('#modelFile', {...sample, name: 'test.pt'});
+    assert.ok(await page.locator('#inputHeight').evaluate(input => input.validity.stepMismatch));
+    await page.fill('#inputHeight', '1088');
+    await page.locator('#submitButton').click();
+    await page.waitForFunction(() => !document.querySelector('#modelFile').files.length);
+    assert.equal(cvRequests.length, 2);
+    assert.match(cvRequests[1], /name="input_width"\r\n\r\n1920/);
+    assert.match(cvRequests[1], /name="input_height"\r\n\r\n1088/);
+    assert.match(cvRequests[1], /name="precision"\r\n\r\ni8/);
+    assert.doesNotMatch(cvRequests[1], /model_dir|max_pixels|seq_length|w4bf16/);
+    assert.equal(await page.inputValue('#precision'), 'f32');
+    assert.equal(await page.inputValue('#inputWidth'), '1920');
+    assert.equal(await page.inputValue('#platform'), 'bm1684');
+    await page.locator('#resetOptions').click();
+    assert.equal(await page.inputValue('#inputWidth'), '640');
+
+    // Search, pagination and status filters must not hide the recent list or clip downloads.
+    tasks = Array.from({length: 12}, (_, index) => ({
+      ...task, id: 'record-' + index, input_kind: 'file', architecture: 'yolov8',
+      status: index === 7 ? 'failed' : 'completed', progress: 100, precision: 'f32',
+      original_filename: 'very_long_filename_'.repeat(8) + index + '.pt',
+    }));
+    await page.click('#refresh');
+    await page.waitForSelector('[data-job="record-0"]');
+    assert.equal(await page.locator('.job:visible').count(), 5);
+    await page.click('#allTasks');
+    await page.waitForSelector('#taskSearch:visible');
+    assert.equal(await page.locator('.job:visible').count(), 10);
+    const sdk = await page.locator('.job:visible .sdk').first().boundingBox();
+    assert.ok(sdk && sdk.x + sdk.width <= 390);
+    await page.click('#nextPage');
+    assert.equal(await page.locator('.job:visible').count(), 2);
+    await page.selectOption('#taskStatus', 'failed');
+    assert.equal(await page.locator('.job:visible').count(), 1);
+    await page.fill('#taskSearch', 'not-a-match');
+    assert.ok(await page.isVisible('#empty'));
+    await page.fill('#taskSearch', 'RECORD-7');
+    assert.ok(await page.isVisible('[data-job="record-7"]'));
+    await page.click('nav a[href="#converter"]');
+    await page.waitForSelector('#converter:visible');
+    assert.equal(await page.locator('.job:visible').count(), 5);
+    await page.click('nav a[href="#delivery"]');
+    await page.click('#delivery a[href="#jobs"]');
+    await page.waitForSelector('#taskSearch:visible');
+    assert.equal(await page.inputValue('#taskSearch'), '');
+    assert.equal(await page.inputValue('#taskStatus'), 'completed');
+    assert.equal(await page.locator('.job:visible').count(), 10);
     assert.deepEqual(errors, []);
     console.log('PASS: HF VLM UI / payloads / stale preflight / denial / clean UI copy / duplicate submit / logs / cancellation / downloads / CV upload / mobile layout.');
   } catch (error) {

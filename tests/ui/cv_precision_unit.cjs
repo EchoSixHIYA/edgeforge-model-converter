@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../../static/app.js'), 'utf8');
 const start = source.indexOf('function choosePrecision(');
-const end = source.indexOf('function syncOptions()', start);
+const end = source.indexOf('\n}', start) + 2;
 assert.ok(start >= 0 && end > start);
 const context = vm.createContext({});
 vm.runInContext(source.slice(start, end), context);
@@ -22,5 +22,7 @@ assert.equal(select(['f32', 'i8'], 'i8', false), 'i8');
 assert.equal(select(['f32', 'i8'], 'f32', false), 'f32');
 assert.equal(select(['f32', 'i8'], 'fp', false), 'f32');
 assert.match(source, /precisionContext !== precisionKey/);
-assert.match(source, /form\.reset\(\);\s*inputSizeKey = '';\s*precisionKey = '';/);
+assert.match(source, /inputSizeKey = '';\s*precisionKey = '';\s*syncOptions\(\);/);
+assert.match(source, /modelFile\.value = '';\s*precisionKey = '';\s*syncOptions\(\);/);
+assert.doesNotMatch(source, /form\.reset\(\)/);
 console.log('PASS: CV floating defaults, context changes, reset and manual INT8 selection');

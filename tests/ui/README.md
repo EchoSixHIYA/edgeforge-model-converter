@@ -1,4 +1,4 @@
-# HF VLM UI checks
+# EdgeForge workbench UI checks
 
 These tests validate the browser-facing integration only. None constitutes a real
 TPU-MLIR compilation, model quality assessment, SDK native-runtime build or
@@ -10,11 +10,12 @@ skip reasons and the remaining Draft gates.
 ```bash
 python -m pytest -q -ra tests/test_vlm_ui.py
 node tests/ui/vlm_dom_unit.cjs
+node tests/ui/cv_precision_unit.cjs
 node --check static/app.js
 ```
 
-The Python tests render the actual Flask/Jinja template and verify separate
-CV/file versus HF/directory workflows, local-import explanations and numeric
+The Python tests render the actual Flask/Jinja template and verify a single
+architecture-driven form, inactive fieldsets, local-import explanations and numeric
 bounds. If Node.js is unavailable, its pytest DOM-stub test explicitly skips;
 that does not mean the JavaScript passed. CI installs Node and requires zero
 unexpected Linux skips.
@@ -50,6 +51,7 @@ Run the browser test in another terminal:
 
 ```bash
 EDGEFORGE_UI_URL=http://127.0.0.1:5127 node tests/ui/vlm_workflow.cjs
+EDGEFORGE_UI_URL=http://127.0.0.1:5127 node tests/ui/workbench_layout.cjs
 ```
 
 By default Playwright launches its managed Chromium. Set `CHROMIUM_PATH` only for
@@ -62,8 +64,11 @@ Missing Playwright or a failed browser launch **fails**, not skips, this job.
 The test mocks all conversion/task API mutations. It checks missing files,
 preflight denial, stale responses after edits, duplicate submission protection,
 experimental consent, low-memory preset invalidation, logs/errors, cancellation,
-successful-package links, legacy CV multipart upload, keyboard workflow switching
-and mobile overflow. Its success fixtures do not prove any real conversion.
+successful-package links, CV multipart upload, keyboard navigation, model catalog
+selection, task filtering, pagination and mobile overflow. Its success fixtures do
+not prove any real conversion. The separate read-only layout check opens all four
+views at five widths and saves screenshots of the running app, including any
+existing task filenames. Use a test instance for shareable artifacts.
 Page operations have explicit timeouts; a failure after launch saves a failure
 screenshot and trace. Browser launch failure can have logs only.
 

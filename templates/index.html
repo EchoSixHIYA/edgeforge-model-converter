@@ -1,40 +1,46 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>EdgeForge · 模型转换平台</title>
+  <title>转换工作台 · EdgeForge</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='responsive.css') }}">
 </head>
 <body>
-  <header class="topbar">
-    <div class="nav-shell">
-      <a class="brand" href="/"><span class="brand-symbol">E</span><span>EdgeForge</span></a>
-      <nav><a href="#converter" class="active">模型转换</a><a href="#jobs">任务历史</a><a href="#delivery">SDK 交付</a></nav>
-      <div id="health" class="health"><i></i><span>正在检查转换环境</span></div>
-    </div>
-  </header>
-
-  <main>
-    <section class="page-intro">
-      <div>
-        <span class="overline">EDGE DEPLOYMENT CONSOLE</span>
-        <h1>模型转换流水线</h1>
-        <p>上传原始训练权重，或从本机授权目录导入 HF 多模态模型，完成芯片编译与 SDK 封装。</p>
+  {% include 'icons.html' %}
+  <aside class="sidebar">
+    <a class="brand" href="#converter" aria-label="EdgeForge 工作台"><svg aria-hidden="true"><use href="#i-brand"/></svg>EdgeForge</a>
+    <nav aria-label="工作台导航">
+      <a href="#converter" aria-current="page">{{ icon('grid') }}模型转换</a>
+      <a href="#jobs">{{ icon('clock') }}任务中心<span id="runningCount" hidden></span></a>
+      <a href="#catalog">{{ icon('cube') }}模型目录</a>
+      <a href="#delivery">{{ icon('book') }}SDK 指南</a>
+    </nav>
+    <details class="environment" id="environment">
+      <summary id="health"><i></i><span>环境检查中</span>{{ icon('down') }}</summary>
+      <div class="environment-body">
+        <dl id="environmentList" aria-live="polite"><dt>正在检查工具链…</dt></dl>
+        <button type="button" id="refreshHealth" class="link-button">{{ icon('refresh') }}重新检查</button>
       </div>
-      <div class="intro-badges"><span><b>{{ catalog|length }}</b> 官方模型</span><span><b>{{ catalog|selectattr('available')|list|length }}</b> 可转换</span><span><b>SDK</b> 完整交付</span></div>
-    </section>
-
-    <div class="workflow-switch" id="converter" role="tablist" aria-label="选择转换流程">
-      <button type="button" id="cvTab" class="workflow-tab active" role="tab" aria-selected="true" aria-controls="convertForm" data-workflow="cv"><b>原始权重转换</b><small>现有 CV / RKNN / BModel 流程</small></button>
-      <button type="button" id="vlmTab" class="workflow-tab" role="tab" aria-selected="false" aria-controls="vlmForm" data-workflow="vlm"><b>HF 视觉语言模型</b><small>Cosmos Reason 2 · Qwen3-VL 架构</small></button>
-    </div>
-
-    <form id="convertForm" class="converter-grid" enctype="multipart/form-data" role="tabpanel" aria-labelledby="cvTab">
-      <section class="left-column">
-        <div class="panel hardware-panel">
-          <div class="panel-heading"><span class="icon-box">◇</span><div><h2>硬件与模型</h2><p>选择目标平台和训练架构</p></div></div>
+    </details>
+  </aside>
+  <main>
+    <section id="converter" aria-labelledby="converterTitle">
+      <div class="page-title">
+        <h1 id="converterTitle">模型转换</h1>
+        <div class="flow" aria-label="转换流程">
+          <span>{{ icon('cube') }}<b id="sourceType">上传权重</b></span>{{ icon('arrow') }}
+          <span>{{ icon('chip') }}芯片编译</span>{{ icon('arrow') }}
+          <span>{{ icon('download') }}模型与 SDK</span>
+        </div>
+      </div>
+      <form id="convertForm" class="converter-grid" enctype="multipart/form-data">
+        <section class="panel settings">
+          <div class="section-title"><h2>{{ icon('chip') }}模型与硬件</h2><a href="#catalog" class="inline-link">查看模型目录{{ icon('arrow') }}</a></div>
           <div class="field-grid">
             <label>芯片厂家
               <select name="vendor" id="vendor" required>
@@ -47,137 +53,175 @@
             <label class="wide">模型架构
               <select name="architecture" id="architecture" required>
                 <optgroup label="可提交转换">
-                  {% for item in catalog if item.available %}<option value="{{ item.id }}" data-platforms='{{ item.platforms|tojson }}' data-formats='{{ item.weight_formats|tojson }}' data-size='{{ item.input_size|tojson }}' data-precisions='{{ item.precisions|tojson }}' data-vendor-support='{{ item.vendor_support|tojson }}' data-label="{{ item.name }} · {{ item.category }}">{{ item.name }} · {{ item.category }}</option>{% endfor %}
+                  {% for item in catalog if item.available or item.input_kind == 'hf_directory' %}
+                  <option value="{{ item.id }}" data-vendor-support='{{ item.vendor_support|tojson }}' data-size='{{ item.input_size|tojson }}' data-kind="{{ item.input_kind|default('file') }}" data-label="{{ item.name }} · {{ item.category }}">{{ item.name }} · {{ item.category }}</option>
+                  {% endfor %}
                 </optgroup>
                 <optgroup label="暂未开放提交">
-                  {% for item in catalog if not item.available %}<option value="{{ item.id }}" disabled title="{{ item.blocker }}">{{ item.name }} · {{ item.category }}（{{ item.status_label }}）</option>{% endfor %}
+                  {% for item in catalog if not item.available and item.input_kind != 'hf_directory' %}<option value="{{ item.id }}" disabled title="{{ item.blocker }}">{{ item.name }} · {{ item.category }}（{{ item.status_label }}）</option>{% endfor %}
                 </optgroup>
               </select>
             </label>
           </div>
-        </div>
-
-        <label class="dropzone" id="modelDrop">
-          <input type="file" name="model" id="modelFile" accept=".pt" required>
-          <span class="upload-orb"><span>⇧</span></span>
-          <strong id="modelLabel">拖入原始模型权重</strong>
-          <small id="sourceHint">仅接收训练得到的原始权重，ONNX 由服务内部生成</small>
-          <span class="browse-button">选择本地文件</span>
-        </label>
-
-        <div class="pipeline-strip" id="delivery">
-          <div><i>1</i><span><b>专用导出</b><small>原始权重 → 友好 ONNX</small></span></div><em>→</em>
-          <div><i>2</i><span><b>芯片编译</b><small>优化、量化、构建</small></span></div><em>→</em>
-          <div><i>3</i><span><b>SDK 封装</b><small>模型、接口与示例</small></span></div>
-        </div>
-      </section>
-
-      <aside class="panel config-panel">
-        <div class="panel-heading"><span class="icon-box">≡</span><div><h2>转换配置</h2><p>输入尺寸和计算精度</p></div></div>
-        <label>计算精度
-          <select name="precision" id="precision" required>
-            <option value="" disabled>请选择计算精度</option>
-            <option value="fp">FP16 / 浮点 · 保留更高精度</option>
-            <option value="i8">INT8 · 使用内置校准集</option>
-            <option value="f16">SOPHGO FP16 · BModel 浮点</option>
-            <option value="f32">SOPHGO FP32 · BModel 高精度</option>
-            <option value="bf16">SOPHGO BF16 · BModel 平衡精度</option>
-          </select>
-        </label>
-        <div>
-          <div id="inputSizeFields" class="input-size-fields hidden">
-            <label>输入宽度（px）<input id="inputWidth" name="input_width" type="number" min="{{ input_size_alignment }}" step="{{ input_size_alignment }}" required disabled aria-describedby="inputSizeHelp"></label>
-            <label>输入高度（px）<input id="inputHeight" name="input_height" type="number" min="{{ input_size_alignment }}" step="{{ input_size_alignment }}" required disabled aria-describedby="inputSizeHelp"></label>
+          <p class="field-help" id="platformNotice" role="status"></p>
+          <fieldset id="fileSource" aria-label="上传模型文件">
+            <div class="upload-wrap">
+              <label class="dropzone" id="modelDrop">
+                <input type="file" name="model" id="modelFile" accept=".pt" required aria-label="选择原始模型权重" aria-describedby="sourceHint uploadError">
+                <span class="upload-symbol">{{ icon('upload') }}{{ icon('file') }}</span>
+                <span class="upload-line"><strong id="modelLabel">拖入模型权重，或</strong> <span id="browseLabel">点击选择文件</span></span>
+                <span id="sourceHint">请上传原始训练权重</span>
+              </label>
+              <button id="clearFile" class="icon-button" type="button" aria-label="移除已选文件" title="移除已选文件" hidden>{{ icon('close') }}</button>
+            </div>
+            <p id="uploadError" class="form-error" role="alert"></p>
+          </fieldset>
+          <fieldset id="directorySource" class="hidden" aria-label="导入模型目录" disabled>
+            <div>
+              <label>Hugging Face 模型目录
+                <input id="vlmModelDir" name="model_dir" placeholder="/mnt/d/models/Cosmos-Reason2-2B" spellcheck="false" autocomplete="off" required aria-describedby="modelRootHelp">
+              </label>
+              <p id="modelRootHelp" class="field-help">填写服务内部可见的绝对路径。目录需在 <code>EDGEFORGE_MODEL_ROOTS</code> 允许范围内，包含原始权重、配置及 tokenizer / processor。</p>
+            </div>
+            <a class="doc-link" href="/docs/cosmos-reason2" target="_blank" rel="noopener">{{ icon('book') }}Cosmos 转换指南</a>
+            <p id="vlmReadiness" role="status">检查环境中…</p>
+          </fieldset>
+        </section>
+        <section class="panel settings">
+          <div class="section-title">
+            <h2>{{ icon('sliders') }}转换配置</h2>
+            <button id="resetOptions" type="button" class="link-button">{{ icon('reset') }}重置参数</button>
+            <button type="button" id="vlmLowMemoryPreset" class="link-button hidden" title="W4BF16 · 1024 token · 65536 pixels · jobs=1">低内存预设</button>
           </div>
-          <label class="input-shape-label">模型输入形状
-            <input id="inputShape" readonly>
-          </label>
-          <p class="field-help input-size-help" id="inputSizeHelp"></p>
-        </div>
-
-        <div class="delivery-note"><span>✓</span><p><b>始终包含可调用 SDK</b><small>下载包内含模型、统一接口、使用示例、说明文档与官方参考实现。</small></p></div>
-        <button class="primary" type="submit" id="submitButton"><span>开始转换</span><b>→</b></button>
-        <p class="form-error" id="formError"></p>
-      </aside>
-    </form>
-
-    <form id="vlmForm" class="converter-grid hidden" role="tabpanel" aria-labelledby="vlmTab">
-      <section class="left-column">
-        <div class="panel hardware-panel">
-          <div class="panel-heading"><span class="icon-box">◇</span><div><h2>HF 多模态模型</h2><p>独立的 LLM / Vision 转换链路，不走单 ONNX 图像模型流程</p></div></div>
-          <div class="field-grid">
-            <label class="wide">模型 / 架构
-              <select id="vlmArchitecture" name="architecture"><option value="cosmos_reason2_2b">Cosmos Reason 2 2B · Qwen3-VL 架构</option></select>
+          <fieldset id="cvOptions" aria-label="模型转换参数">
+            <label>计算精度
+              <select name="precision" id="precision" required>
+                <option value="" disabled>请选择计算精度</option>
+                <option value="fp">FP16 / 浮点</option>
+                <option value="i8">INT8 · 使用内置校准集</option>
+                <option value="f16">FP16 · 半精度浮点</option>
+                <option value="f32">FP32 · 单精度浮点</option>
+                <option value="bf16">BF16 · 浮点</option>
+              </select>
             </label>
-            <label>芯片厂家<input value="SOPHGO · BModel" readonly aria-label="VLM 芯片厂家"></label>
-            <label>目标芯片<input value="BM1684X" readonly aria-label="VLM 目标芯片"></label>
+            <div class="size-block">
+              <div id="inputSizeFields" class="field-grid">
+                <label>输入宽度 <span class="numeric"><input id="inputWidth" name="input_width" type="number" min="{{ input_size_alignment }}" step="{{ input_size_alignment }}" required disabled aria-describedby="inputSizeHelp"><span>px</span></span></label>
+                <label>输入高度 <span class="numeric"><input id="inputHeight" name="input_height" type="number" min="{{ input_size_alignment }}" step="{{ input_size_alignment }}" required disabled aria-describedby="inputSizeHelp"><span>px</span></span></label>
+              </div>
+              <div class="shape-line"><span id="inputSizeHelp"></span><span>输入形状 <output id="inputShape" for="inputWidth inputHeight"></output></span></div>
+            </div>
+            <div class="delivery-note">
+              <strong><span id="outputFormat">RKNN</span> 模型 + Python SDK</strong>
+              <small>含安装脚本、调用示例与使用文档</small>
+            </div>
+            <button class="primary" type="submit" id="submitButton">{{ icon('play') }}<span>开始转换</span></button>
+            <p class="form-error" id="formError" role="alert"></p>
+          </fieldset>
+          <fieldset id="vlmForm" class="hidden" aria-label="视觉语言模型编译参数" disabled>
+            <p id="vlmPresetHint" class="field-help" role="status"></p>
+            <label>LLM 量化精度
+              <select name="precision" id="vlmPrecision">
+                <option value="w4bf16">W4BF16 · 4-bit 权重</option>
+                <option value="w8bf16">W8BF16 · 8-bit 权重</option>
+                <option value="bf16">BF16 · 16-bit 权重</option>
+              </select>
+            </label>
+            <div class="field-grid vlm-budget-grid">
+              <label>上下文长度（token）<input id="vlmSeqLength" name="seq_length" type="number" min="256" max="8192" step="128" value="2048" required></label>
+              <label>编译并发数（jobs）<input id="vlmJobs" name="jobs" type="number" min="1" max="1" step="1" value="1" readonly title="串行编译"></label>
+              <label>像素预算（max_pixels）<input id="vlmMaxPixels" name="max_pixels" type="number" min="65536" max="1048576" step="1024" value="147456" required></label>
+              <label>视觉 token<input id="vlmVisualTokens" value="144（每图 / 每时序组）" readonly></label>
+            </div>
+            <p class="field-help">像素预算按每张图像或每个视频时序组（2 帧）计算；上下文包含提示词、视觉 token 与生成内容。</p>
+            <div class="preflight-actions">
+              <button type="button" id="vlmPreflight" class="secondary">检查目录与编译环境</button>
+              <button class="primary" type="submit" id="vlmSubmit" disabled><span>请先完成预检</span></button>
+            </div>
+            <p class="form-error" id="vlmError" role="alert"></p>
+          </fieldset>
+        </section>
+        <div id="vlmPreflightResult" class="panel preflight-result hidden" aria-live="polite"></div>
+      </form>
+    </section>
+    <section id="jobs" aria-labelledby="jobsTitle">
+      <div class="page-title history-only" hidden>
+        <h1 id="historyTitle">任务中心</h1>
+        <a class="primary compact" href="#converter">{{ icon('grid') }}新建转换</a>
+      </div>
+      <div class="panel task-panel">
+        <div class="jobs-head">
+          <h2 id="jobsTitle">{{ icon('clock') }}<span>最近任务</span><small id="taskCount"></small></h2>
+          <div class="toolbar">
+            <button type="button" id="refresh" class="link-button">{{ icon('refresh') }}刷新</button>
+            <a href="#jobs" id="allTasks" class="inline-link">查看全部{{ icon('arrow') }}</a>
           </div>
-          <div id="vlmReadiness" class="environment-note" role="status">正在检查 HF VLM 环境…</div>
         </div>
-
-        <div class="panel local-import-panel">
-          <div class="panel-heading"><span class="icon-box">↳</span><div><h2>导入本机模型目录</h2><p>直接读取服务所在电脑的模型，不经浏览器上传大权重</p></div></div>
-          <label for="vlmModelDir">完整 Hugging Face 模型目录（绝对路径）</label>
-          <input id="vlmModelDir" name="model_dir" placeholder="/mnt/d/models/Cosmos-Reason2-2B" spellcheck="false" autocomplete="off" required aria-describedby="modelRootHelp">
-          <p class="field-help" id="modelRootHelp">通过 <code>EDGEFORGE_MODEL_ROOTS</code> 配置允许导入的模型根目录。WSL / Docker 请填写服务内部可见的绝对路径。</p>
-          <p class="field-help">目录需包含完整配置、tokenizer / processor 与原始权重，文件由服务器直接读取。</p>
-          <div class="preflight-actions"><button type="button" id="vlmPreflight" class="secondary">检查目录与编译环境</button><span id="vlmCheckHint">检查不会启动转换</span></div>
-          <div id="vlmPreflightResult" class="preflight-result hidden" aria-live="polite"></div>
-        </div>
-
-        <div class="pipeline-strip">
-          <div><i>1</i><span><b>完整性预检</b><small>目录、权重、工具链、资源</small></span></div><em>→</em>
-          <div><i>2</i><span><b>官方 VLM 编译链</b><small>语言网络、视觉网络、组合 BModel</small></span></div><em>→</em>
-          <div><i>3</i><span><b>多模态 SDK</b><small>模型、processor、推理示例</small></span></div>
-        </div>
-      </section>
-
-      <aside class="panel config-panel">
-        <div class="panel-heading"><span class="icon-box">≡</span><div><h2>LLM 编译预算</h2><p>参数会参与预检，并随任务保存</p></div></div>
-        <div class="low-memory-preset">
-          <button type="button" id="vlmLowMemoryPreset" class="secondary">低内存预设</button>
-          <p id="vlmPresetHint" class="field-help" role="status">仅按需修改本次配置：W4BF16 / 1024 token / 65536 pixels / jobs=1。默认配置不会改变；应用后需重新预检。</p>
-        </div>
-        <label>LLM 量化精度
-          <select name="precision" id="vlmPrecision">
-            <option value="w4bf16">W4BF16 · 4-bit 权重</option>
-            <option value="w8bf16">W8BF16 · 8-bit 权重</option>
-            <option value="bf16">BF16 · 更高内存占用</option>
+        <div class="filters history-only" hidden>
+          <label class="search">{{ icon('search') }}<input type="search" id="taskSearch" placeholder="搜索文件名、任务 ID、模型或芯片" aria-label="搜索任务"></label>
+          <select id="taskStatus" aria-label="按状态筛选">
+            <option value="all">全部状态</option><option value="active">进行中</option>
+            <option value="completed">已完成</option><option value="failed">失败</option><option value="canceled">已取消</option>
           </select>
-        </label>
-        <div class="field-grid vlm-budget-grid">
-          <label>上下文长度（token）<input id="vlmSeqLength" name="seq_length" type="number" min="256" max="8192" step="128" value="2048" required></label>
-          <label>编译并发数（jobs）<input id="vlmJobs" name="jobs" type="number" min="1" max="1" step="1" value="1" readonly title="串行编译"></label>
-          <label>每次视觉编码像素预算（max_pixels）<input id="vlmMaxPixels" name="max_pixels" type="number" min="65536" max="1048576" step="1024" value="147456" required></label>
-          <label>每图 / 每视频时序组视觉 token<input id="vlmVisualTokens" value="144（由像素预算计算）" readonly></label>
         </div>
-        <p class="field-help">像素预算按每张图像或每个视频时序组（2 帧）计算；上下文包含提示词、视觉 token 与生成内容。</p>
-        <div class="delivery-note"><span>✓</span><p><b>交付完整 SDK 包</b><small>包含 BModel、tokenizer / processor、安装脚本与推理示例。</small></p></div>
-        <button class="primary" type="submit" id="vlmSubmit" disabled><span>请先完成预检</span><b>→</b></button>
-        <p class="form-error" id="vlmError" role="alert"></p>
-      </aside>
-    </form>
-
-    <section class="jobs" id="jobs">
-      <div class="jobs-head"><div class="panel-heading"><span class="icon-box">↻</span><div><h2>转换任务</h2><p>实时进度与历史产物</p></div></div><button id="refresh" class="secondary">刷新</button></div>
-      <div class="jobs-table">
-        <div class="table-head"><span>任务 / 模型</span><span>目标平台</span><span>状态与进度</span><span>创建时间</span><span>产物</span></div>
-        <div id="empty" class="empty"><span>□</span><b>还没有转换任务</b><small>完成上方配置并提交转换后，任务会显示在这里。</small></div>
-        <div id="jobList" class="job-list"></div>
         <p id="tasksError" class="tasks-error hidden" role="status"></p>
+        <div class="table-head"><span>模型文件</span><span>目标芯片</span><span>状态与进度</span><span>创建时间</span><span>操作</span></div>
+        <div id="jobList" class="job-list"></div>
+        <div id="empty" class="empty" role="status">{{ icon('list') }}<span>正在读取任务…</span></div>
+        <div id="pagination" hidden>
+          <button id="previousPage" class="secondary" type="button">上一页</button>
+          <span id="pageInfo"></span>
+          <button id="nextPage" class="secondary" type="button">下一页</button>
+        </div>
       </div>
     </section>
 
-    <section class="sdk-banner">
-      <div><span class="overline">DELIVERY STANDARD</span><h2>交付的是调用方案，不只是模型文件</h2><p>每个成功任务同时生成可安装 SDK。现有 CV 流程保留 <code>load</code>、<code>predict</code>、<code>infer_raw</code>、<code>postprocess</code>；HF VLM 使用独立的多模态生成接口，不复用图像检测输出格式。安装与运行步骤见各自包内说明，通用接口约定见 <a href="/docs/sdk-api">SDK API 文档</a>。</p></div>
-      <div class="code-preview"><span>example.py · CV 接口示例</span><pre>from edgeforge_sdk import YoloV8
+    <section id="catalog" hidden aria-labelledby="catalogTitle">
+      <div class="page-title"><h1 id="catalogTitle">模型目录</h1><span id="catalogCount"></span></div>
+      <div class="panel">
+        <div class="filters">
+          <label class="search">{{ icon('search') }}<input type="search" id="catalogSearch" placeholder="搜索模型名称、任务类型或文件格式" aria-label="搜索模型"></label>
+          <select id="catalogVendor" aria-label="按芯片厂家筛选">
+            {% for v in vendors if v.available %}<option value="{{ v.id }}">{{ v.name }} · {{ v.format }}</option>{% endfor %}
+          </select>
+          <select id="catalogChip" aria-label="按目标芯片筛选">
+            <option value="">全部芯片</option>
+            {% for v in vendors if v.available %}{% for p in v.platforms %}<option value="{{ p }}" data-vendor="{{ v.id }}">{{ p|upper }}</option>{% endfor %}{% endfor %}
+          </select>
+        </div>
+        <div class="catalog-row table-head"><span>模型架构</span><span>输入来源</span><span>支持芯片</span><span>计算精度</span><span>操作</span></div>
+        <div id="catalogList"></div>
+      </div>
+    </section>
+
+    <section id="delivery" hidden aria-labelledby="deliveryTitle">
+      <div class="page-title"><h1 id="deliveryTitle">SDK 指南</h1><a class="inline-link" href="#jobs">前往任务中心下载{{ icon('arrow') }}</a></div>
+      <div class="panel guide">
+        <h2>{{ icon('download') }}将 SDK 部署到目标板</h2>
+        <p>从已完成的任务下载 <strong>SDK 包</strong>，复制到对应芯片的板端并解压。只下载“模型”不包含 Python 接口和示例。</p>
+        <h3>运行板端示例 · RKNN / BModel</h3>
+        <p>在解压目录下运行。RKNN 包含适用于 ARM64 的 RKNNLite 安装包；算能图像模型需要在推理环境中安装 SOPHON-SAIL。</p>
+        <pre><code>python3 -m venv .venv
+source .venv/bin/activate
+bash install.sh
+python example.py</code></pre>
+        <p>以 YOLOv8 为例，SDK 负责预处理、推理和后处理。其他架构请使用下载包中 <code>example.py</code> 对应的模型类。</p>
+        <pre><code>from edgeforge_sdk import YoloV8
 
 with YoloV8("model") as model:
-    results = model.predict("test.jpg")</pre></div>
+    results = model.predict("test.jpg")
+    print(results)</code></pre>
+        <a class="doc-link" href="/docs/sdk-api" target="_blank" rel="noopener">{{ icon('book') }}SDK API 文档</a>
+        <h3>Cosmos Reason 2 · BM1684X</h3>
+        <p>需要 Python 3.10+、匹配的 libsophon 运行库和开发环境。在解压目录下使用独立虚拟环境，按包内 <code>VLM_README.md</code> 准备依赖。</p>
+        <pre><code>python3.10 -m venv .venv-vlm
+source .venv-vlm/bin/activate
+bash install.sh --vlm
+python example.py --model model --prompt "你好"</code></pre>
+        <a class="doc-link" href="/docs/cosmos-reason2" target="_blank" rel="noopener">{{ icon('book') }}Cosmos 转换与部署文档</a>
+      </div>
     </section>
   </main>
-
-  <footer><div><b>EdgeForge</b><span>模型转换与边缘部署平台</span></div><span>RKNN-Toolkit2 · SOPHGO TPU-MLIR</span></footer>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
