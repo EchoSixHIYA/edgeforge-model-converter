@@ -21,6 +21,8 @@ EdgeForge 是一个自托管的模型转换工作台。你在电脑上选择芯�
 
 以 **YOLOv8 目标检测** 为例：上传 `best.pt`，工作台调用该架构的导出器，生成适合目标编译器的 ONNX，再为 RK3588 编译出 `.rknn`，或为 BM1684 / BM1684X 编译出 `.bmodel`。两种产物都可以通过 `YoloV8("model").predict(...)` 调用。
 
+![模型转换：为 RK3588 选择 YOLOv8 检测模型，使用浮点精度和 640 × 640 输入](./docs/assets/workbench-4e26b59/rk3588-yolov8.png)
+
 <a id="quick-start"></a>
 
 ## 跑通第一次转换
@@ -136,6 +138,10 @@ with YoloV8("model") as detector:
 
 连续转换同一批权重时，提交成功后会保留厂家、芯片、架构和输入尺寸，清空文件并恢复浮点优先。切换页面不会清空当前表单。
 
+同一份权重转过多种芯片时，在 **任务中心** 搜索文件名，筛选 **已完成**，核对目标芯片后再下载 SDK 包。
+
+![任务中心：按 yolov8s-pose.pt 搜索，分别下载 BM1684X 和 BM1684 的模型与 SDK](./docs/assets/workbench-4e26b59/sdk-downloads.png)
+
 完整操作步骤见 [工作台使用指南](./docs/workbench.md)。
 
 <a id="models"></a>
@@ -164,6 +170,10 @@ with YoloV8("model") as detector:
 | Sophon BM1684 | FP32 · `f32` | 按架构提供 |
 | Sophon BM1684X | FP32 · `f32`、部分架构可选 FP16 · `f16` | 按架构提供 |
 
+在 **模型目录** 选择 Sophon，保留“全部芯片”并搜索 `YOLOv8`，即可对照 BM1684 和 BM1684X 的可选精度。
+
+![模型目录：YOLOv8 系列在 BM1684 上可选 FP32 和 INT8，在 BM1684X 上还可选 FP16](./docs/assets/workbench-4e26b59/sophon-catalog.png)
+
 **INT8 需要手动选择。** 支持的图像模型会使用 RKNN Model Zoo 内置的 20 张 COCO 图片校准，无需另传校准集。校准图片可能与业务场景不同，请用同一批现场图片对比量化前后的结果。
 
 ### 1920 × 1080 的相机画面怎么填？
@@ -177,6 +187,8 @@ with YoloV8("model") as detector:
 ### Cosmos 的 Hugging Face 目录在哪里填？
 
 在转换机本机打开 **模型转换 → Sophon → BM1684X → Cosmos Reason 2 2B**，上传区域会变成目录输入框。填写服务进程可见的绝对路径，选择 W4BF16、W8BF16 或 BF16，设置上下文和视觉预算，再点击 **检查目录与编译环境**。预检通过后才能提交，修改参数后需要重新检查。
+
+![模型转换：选择 Cosmos Reason 2 2B 后显示 Hugging Face 目录、上下文长度、像素预算和预检按钮](./docs/assets/workbench-4e26b59/bm1684x-cosmos.png)
 
 这条链路由 TPU-MLIR 编译多张计算图，原始 safetensors 留在本机。若提示目录导入未开启，请按 [Cosmos 转换指南](./docs/cosmos_reason2.md) 配置 `EDGEFORGE_MODEL_ROOTS` 和 `EDGEFORGE_LLM_PYTHON`。需要为局域网提供图文或视频推理时，见 [Cosmos 板端 Web 服务](./deploy/cosmos_service/README.md)。
 
