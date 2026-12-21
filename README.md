@@ -13,7 +13,7 @@
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0--only-334155?style=flat-square" alt="AGPL-3.0-only" /></a>
   </p>
   <p>
-    <a href="#quick-start">快速开始</a> · <a href="#sdk">板端推理</a> · <a href="#screenshots">工作台</a> · <a href="#models">模型与芯片</a> · <a href="#api">转换 API</a> · <a href="#documentation">文档</a> · <a href="./CHANGELOG.md">更新记录</a> · <a href="#community">交流</a>
+    <a href="#quick-start">快速开始</a> · <a href="#sdk">板端推理</a> · <a href="#workbench">工作台</a> · <a href="#models">模型与芯片</a> · <a href="#api">转换 API</a> · <a href="#documentation">文档</a> · <a href="./CHANGELOG.md">更新记录</a> · <a href="#community">交流</a>
   </p>
 </div>
 
@@ -123,7 +123,7 @@ with YoloV8("model") as detector:
 
 **下载“模型”还是“SDK 包”？** 第一次部署选 SDK 包，它包含模型、配置、安装脚本和调用示例。只需要编译文件时才选“模型”。已集成 SDK 的程序更新权重时，建议替换整个 `model/` 目录，避免继续使用旧标签或旧输入尺寸。
 
-<a id="screenshots"></a>
+<a id="workbench"></a>
 
 ## 工作台怎么用
 
@@ -135,27 +135,6 @@ with YoloV8("model") as detector:
 | [SDK 指南](http://localhost:5000/#delivery) | 查板端安装命令和调用示例，或直接进入任务中心查看已完成的任务。 |
 
 连续转换同一批权重时，提交成功后会保留厂家、芯片、架构和输入尺寸，清空文件并恢复浮点优先。切换页面不会清空当前表单。
-
-<details>
-<summary>查看实机截图：模型目录、算能转换、任务中心和 SDK 指南</summary>
-
-**模型目录** · 同一架构在不同芯片上可用的精度可能不同。
-
-![按芯片、架构与输入格式查询的模型目录](./docs/assets/model-catalog.png)
-
-**模型转换** · 选择 BM1684 后，以 FP32 编译矩形输入的 YOLOv8。
-
-![Sophon BM1684 的 YOLOv8 FP32 配置](./docs/assets/workbench-sophon.png)
-
-**任务中心** · 同名权重可以通过芯片、尺寸、时间和任务 ID 区分。
-
-![搜索历史任务并下载模型与 SDK](./docs/assets/conversion-history.png)
-
-**SDK 指南** · 常规模型与 Cosmos 分别提供安装和运行命令。
-
-![部署到目标板的 SDK 安装与调用指南](./docs/assets/sdk-guide.png)
-
-</details>
 
 完整操作步骤见 [工作台使用指南](./docs/workbench.md)。
 
@@ -198,8 +177,6 @@ with YoloV8("model") as detector:
 ### Cosmos 的 Hugging Face 目录在哪里填？
 
 在转换机本机打开 **模型转换 → Sophon → BM1684X → Cosmos Reason 2 2B**，上传区域会变成目录输入框。填写服务进程可见的绝对路径，选择 W4BF16、W8BF16 或 BF16，设置上下文和视觉预算，再点击 **检查目录与编译环境**。预检通过后才能提交，修改参数后需要重新检查。
-
-![选择 Cosmos 后的 Hugging Face 本机目录、低内存预设和预检入口](./docs/assets/workbench-vlm.png)
 
 这条链路由 TPU-MLIR 编译多张计算图，原始 safetensors 留在本机。若提示目录导入未开启，请按 [Cosmos 转换指南](./docs/cosmos_reason2.md) 配置 `EDGEFORGE_MODEL_ROOTS` 和 `EDGEFORGE_LLM_PYTHON`。需要为局域网提供图文或视频推理时，见 [Cosmos 板端 Web 服务](./deploy/cosmos_service/README.md)。
 
